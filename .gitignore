@@ -1,0 +1,10 @@
+my_waste_project/
+my_project_env/
+venv/
+__pycache__/
+*.pyc
+*.onnx
+*.pt
+*.bin
+*.dll
+*.lib

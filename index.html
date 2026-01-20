@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Waste Management Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f3f4f6; /* Light gray page BG */
+            color: #1f2937; /* Dark gray text */
+            overflow-x: hidden;
+        }
+
+        /* --- Decorative Background Blobs --- */
+        .blob-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            z-index: -1;
+        }
+        .blob1 {
+            position: absolute;
+            top: -100px;
+            left: -100px;
+            width: 400px;
+            height: 400px;
+            background: #fde047; /* Yellow */
+            border-radius: 9999px;
+            opacity: 0.3;
+            filter: blur(80px);
+        }
+        .blob2 {
+            position: absolute;
+            bottom: -150px;
+            right: -150px;
+            width: 500px;
+            height: 500px;
+            background: #a5b4fc; /* Indigo */
+            border-radius: 9999px;
+            opacity: 0.2;
+            filter: blur(80px);
+        }
+        .blob3 {
+            position: absolute;
+            top: 50%;
+            left: 60%;
+            width: 300px;
+            height: 300px;
+            background: #f472b6; /* Pink */
+            border-radius: 9999px;
+            opacity: 0.2;
+            filter: blur(60px);
+        }
+
+        /* --- Main Layout --- */
+        .main-container {
+            width: 100%;
+            max-width: 80rem; /* max-w-7xl */
+            margin: 2.5rem auto;
+            min-height: 90vh;
+            border-radius: 1.5rem; /* rounded-2xl */
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1fr; /* Single column on mobile */
+        }
+        
+        @media (min-width: 1024px) { /* Two columns on desktop */
+            .main-container {
+                grid-template-columns: minmax(450px, 40%) 1fr;
+            }
+        }
+
+        .left-panel {
+            background-color: #ffffff;
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .right-panel {
+            /* Colorful gradient inspired by the image */
+            background-image: linear-gradient(to top right, #cffafe, #fbcfe8); /* cyan-50 to pink-100 */
+            padding: 2rem 1.5rem;
+            min-height: 50vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        @media (min-width: 1024px) {
+            .left-panel { padding: 3rem; }
+            .right-panel { padding: 3rem; }
+        }
+
+        /* --- Input Styles (Light Mode) --- */
+        #upload-container { 
+            background-color: #ffffff;
+            border: 2px dashed #d1d5db; /* gray-300 */
+            border-radius: 1rem;
+            padding: 2.5rem;
+            transition: all 0.3s ease;
+        }
+        #upload-container:hover { 
+            background-color: #f9fafb; /* gray-50 */
+            border-color: #D946EF; /* fuchsia-500 */
+        }
+        
+        #preview { 
+            max-width: 100%; 
+            max-height: 350px; 
+            border-radius: 1rem; 
+            border: 2px solid #e5e7eb; /* gray-200 */
+        }
+        
+        .input-field {
+            background: #ffffff;
+            border: 1px solid #d1d5db; /* gray-300 */
+            color: #111827;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            width: 100%;
+            font-size: 1rem;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #D946EF; /* fuchsia-500 */
+            box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.2);
+        }
+
+        /* --- Button Styles (New Accent) --- */
+        .btn { 
+            transition: all 0.3s ease; 
+            border-radius: 9999px; 
+            font-weight: 600; 
+            padding: 0.75rem 1.5rem; 
+            cursor: pointer; 
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-primary { 
+            background: #D946EF; /* fuchsia-500 */
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(217, 70, 239, 0.3); 
+        }
+        .btn-primary:hover { background: #C026D3; /* fuchsia-600 */ }
+        .btn-secondary { 
+            background: #e5e7eb; /* gray-200 */
+            color: #1f2937; /* gray-800 */
+        }
+        .btn-secondary:hover { background: #d1d5db; /* gray-300 */ }
+        .btn:disabled { background: #e5e7eb; opacity: 0.7; cursor: not-allowed; }
+        
+        /* --- Or Separator --- */
+        .separator {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #9ca3af; /* gray-400 */
+            margin: 2rem 0;
+        }
+        .separator::before, .separator::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e5e7eb; /* gray-200 */
+        }
+        .separator:not(:empty)::before { margin-right: 1em; }
+        .separator:not(:empty)::after { margin-left: 1em; }
+
+        /* --- Right Panel & Chat Styles (Light Mode) --- */
+        #prediction-text { color: #C026D3; /* fuchsia-600 */ }
+        
+        #tips-container, #clarification-container, #chat-container, #result-container {
+            width: 100%;
+            background: none; 
+        }
+        
+        #tips-content { line-height: 1.75; color: #374151; } /* gray-700 */
+
+        .chat-messages { 
+            max-height: 400px; 
+            overflow-y: auto; 
+            scroll-behavior: smooth; 
+            padding-right: 0.5rem; 
+        }
+        .message { 
+            margin-bottom: 1rem; 
+            padding: 0.75rem 1rem; 
+            border-radius: 0.75rem; 
+            max-width: 85%;
+            line-height: 1.6;
+        }
+        .message.user { 
+            background: #D946EF; /* fuchsia-500 */
+            color: white;
+            margin-left: auto; 
+        }
+        .message.assistant { 
+            background: #ffffff; 
+            color: #1f2937; 
+            margin-right: auto;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.07);
+        }
+        .message.system { 
+            background: #d1fae5; /* green-100 */
+            color: #064e3b; /* green-800 */
+            margin: 0.5rem auto; 
+            text-align: center; 
+            font-size: 0.875rem; 
+            max-width: 95%; 
+        }
+
+        #chat-input { 
+            background: #ffffff;
+            border: 1px solid #d1d5db; /* gray-300 */
+            color: #111827; 
+            resize: none; 
+            border-radius: 0.75rem;
+            flex: 1;
+            padding: 0.75rem;
+        }
+        #chat-input:focus { 
+            outline: none; 
+            border-color: #D946EF; /* fuchsia-500 */
+            box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.2);
+        }
+        .chat-send-btn { 
+            background: #D946EF; /* fuchsia-500 */
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+        }
+        .chat-send-btn:hover { background: #C026D3; /* fuchsia-600 */ }
+        .chat-send-btn:disabled { background: #e5e7eb; cursor: not-allowed; }
+
+        /* Scrollbar */
+        .chat-messages::-webkit-scrollbar { width: 6px; }
+        .chat-messages::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.05); border-radius: 3px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.2); border-radius: 3px; }
+    </style>
+</head>
+<body class="p-4 sm:p-10">
+
+    <div class="blob-container">
+        <div class="blob1"></div>
+        <div class="blob2"></div>
+        <div class="blob3"></div>
+    </div>
+
+    <div class="main-container">
+        
+        <div class="left-panel">
+            <div class="w-full max-w-lg mx-auto">
+                <div class="text-left mb-10">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">
+                        Eco<span class="text-fuchsia-500">Sort</span> AI
+                    </h2>
+                    
+                    <h1 class="text-4xl sm:text-5xl font-bold mb-4 text-gray-900 tracking-tight">Capture and sort.</h1>
+                    <p class="text-lg text-gray-500">Get instant, location-aware guidance for your waste. Just upload a photo or ask a question.</p>
+                </div>
+
+                <div id="app" class="space-y-6">
+
+                    <div id="upload-container" class="p-8 rounded-xl flex flex-col items-center justify-center text-center cursor-pointer">
+                        <input type="file" id="file-input" class="hidden" accept="image/*">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-16 h-16 text-gray-400 mb-4"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" /></svg>
+                        <p class="text-gray-600 font-semibold">Drag & drop an image</p>
+                        <p class="text-gray-400 text-sm">or click to select one</p>
+                    </div>
+
+                    <div id="image-preview" class="hidden text-center space-y-4">
+                        <img id="preview" src="#" alt="Image Preview" class="mx-auto shadow-lg">
+                        <button id="classify-btn" class="btn btn-primary w-full" disabled>Classify Image</button>
+                    </div>
+
+                    <div class="separator">or</div>
+                    
+                    <div>
+                        <h2 class="text-xl font-semibold text-gray-900 mb-3">Ask a Question</h2>
+                        <div class="flex gap-2">
+                            <input type="text" id="text-query-input" class="input-field" placeholder="e.g., how to dispose of a broken mirror?">
+                            <button id="text-query-btn" class="btn btn-primary flex-shrink-0">Ask</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="w-full max-w-2xl mx-auto">
+                
+                <div id="output-placeholder" class="text-center text-gray-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-20 h-20 mx-auto mb-4 opacity-30"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+                    <h3 class="text-xl font-semibold">Your intelligent guidance will appear here.</h3>
+                    <p class="text-gray-500 mt-2">Upload an image or ask a question to begin.</p>
+                </div>
+
+                <div id="result-container" class="pb-6 mb-6 border-b border-gray-300 hidden text-center">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-2">Classification Result</h2>
+                    <div id="prediction-text" class="text-2xl font-bold"></div>
+                </div>
+
+                <div id="clarification-container" class="pb-6 mb-6 border-b border-gray-300 hidden">
+                    <h2 class="text-2xl font-semibold text-gray-900 mb-3">Agent Needs More Info</h2>
+                    <p id="clarification-question" class="text-gray-700 mb-4 text-lg"></p>
+                    <div id="clarification-options" class="flex justify-center gap-4 flex-wrap">
+                        </div>
+                </div>
+
+                <div id="tips-container" class="hidden">
+                    <h2 class="text-2xl font-semibold text-gray-900 mb-4">Intelligent Guidance</h2>
+                    
+                    <div id="tips-loading" class="text-center my-8">
+                         <svg class="animate-spin h-8 w-8 text-fuchsia-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <p class="text-gray-600 mt-2">Agent is thinking...</p>
+                    </div>
+
+                    <div id="tips-content" class="text-gray-700 leading-relaxed space-y-4">
+                        </div>
+                    
+                    <div class="text-center mt-8">
+                        <button id="start-chat-btn" class="btn btn-secondary hidden">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            Ask Follow-up Questions
+                        </button>
+                    </div>
+                </div>
+
+                <div id="chat-container" class="hidden w-full mt-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-semibold text-gray-900">Chat with AI Agent</h2>
+                        <button id="close-chat-btn" class="text-gray-500 hover:text-gray-800" title="Close Chat">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    
+                    <div id="chat-messages" class="chat-messages mb-4 border-t border-b border-gray-300 py-4">
+                        </div>
+                    
+                    <div class="flex gap-2">
+                        <textarea id="chat-input" placeholder="Ask a question..." class="flex-1 p-3 rounded-lg" rows="1"></textarea>
+                        <button id="chat-send-btn" class="chat-send-btn p-3 rounded-lg font-medium" title="Send Message">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" /></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.16.3/dist/ort.min.js"></script>
+    <script>
+        const CLASS_NAMES = ['cardboard', 'glass', 'metal', 'paper', 'plastic', 'trash'];
+        const MODEL_URL = 'https://huggingface.co/pranav2123/trashnet-finetuned-model/resolve/main/trashnet_finetuned_model.onnx';
+        let session;
+        let lastClassification = {}; 
+        let chatHistory = [];
+        let chatInitialized = false;
+
+        const fileInput = document.getElementById('file-input');
+        const uploadContainer = document.getElementById('upload-container');
+        const imagePreviewContainer = document.getElementById('image-preview');
+        const previewImage = document.getElementById('preview');
+        const classifyBtn = document.getElementById('classify-btn');
+        const textQueryInput = document.getElementById('text-query-input');
+        const textQueryBtn = document.getElementById('text-query-btn');
+        const resultContainer = document.getElementById('result-container');
+        const predictionText = document.getElementById('prediction-text');
+        const tipsContainer = document.getElementById('tips-container');
+        const tipsContent = document.getElementById('tips-content');
+        const tipsLoading = document.getElementById('tips-loading');
+        const clarificationContainer = document.getElementById('clarification-container');
+        const clarificationQuestion = document.getElementById('clarification-question');
+        const clarificationOptions = document.getElementById('clarification-options');
+        const startChatBtn = document.getElementById('start-chat-btn');
+        const chatContainer = document.getElementById('chat-container');
+        const closeChatBtn = document.getElementById('close-chat-btn');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const chatSendBtn = document.getElementById('chat-send-btn');
+        
+        const outputPlaceholder = document.getElementById('output-placeholder');
+
+        function softmax(arr) { const maxVal = Math.max(...arr); const exps = arr.map(x => Math.exp(x - maxVal)); const sumExps = exps.reduce((a, b) => a + b); return exps.map(e => e / sumExps); }
+        async function loadModel() { try { session = await ort.InferenceSession.create(MODEL_URL); console.log("ONNX model loaded."); classifyBtn.disabled = false; } catch (e) { console.error("Failed to load model:", e); alert("Error loading model."); } }
+        async function preprocess(image, size) { const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size; const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0, size, size); const imageData = ctx.getImageData(0, 0, size, size); const data = new Float32Array(3 * size * size); const mean = [0.485, 0.456, 0.406]; const std = [0.229, 0.224, 0.225]; for (let y = 0; y < size; y++) { for (let x = 0; x < size; x++) { const i = (y * size + x); const r = imageData.data[i * 4] / 255.0; const g = imageData.data[i * 4 + 1] / 255.0; const b = imageData.data[i * 4 + 2] / 255.0; data[i] = (r - mean[0]) / std[0]; data[i + size * size] = (g - mean[1]) / std[1]; data[i + 2 * size * size] = (b - mean[2]) / std[2]; } } return data; }
+
+        async function classify(image) {
+            if (!session) { alert("Model not loaded."); return; }
+            resetUI(true); // Reset UI but keep image preview
+            resultContainer.classList.remove('hidden');
+            predictionText.textContent = 'Classifying...';
+            try {
+                const tensorData = await preprocess(image, 224);
+                const inputTensor = new ort.Tensor('float32', tensorData, [1, 3, 224, 224]);
+                const feeds = { 'input': inputTensor };
+                const results = await session.run(feeds);
+                const probabilities = softmax(results.output.data);
+                const maxScore = Math.max(...probabilities);
+                const maxIndex = probabilities.indexOf(maxScore);
+                const prediction = CLASS_NAMES[maxIndex];
+                predictionText.innerHTML = `${prediction.toUpperCase()} <span class="text-sm text-gray-500 font-normal">(${(maxScore * 100).toFixed(1)}% confidence)</span>`;
+                lastClassification = { category: prediction, confidence: maxScore };
+                await getIntelligentGuidance(prediction, maxScore);
+            } catch (error) {
+                console.error("Classification failed:", error);
+                predictionText.textContent = 'Classification Error';
+            }
+        }
+        
+        //
+        // --- *** MODIFIED FUNCTION (Handles Stream or JSON) *** ---
+        //
+        async function getIntelligentGuidance(category, confidence) {
+            tipsContainer.classList.remove('hidden');
+            tipsContent.innerHTML = '';
+            tipsLoading.classList.remove('hidden');
+            startChatBtn.classList.add('hidden');
+            
+            const getLocation = () => new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 }));
+            
+            try {
+                const position = await getLocation();
+                lastClassification.latitude = position.coords.latitude;
+                lastClassification.longitude = position.coords.longitude;
+                
+                const response = await fetch('http://127.0.0.1:5000/get-guidance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ category, confidence, latitude: lastClassification.latitude, longitude: lastClassification.longitude })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json(); // Try to parse error JSON
+                    throw new Error(errorData.message || 'Server error');
+                }
+
+                // We need to check if the response is JSON (clarification) or a text stream (guidance)
+                const contentType = response.headers.get("content-type");
+                
+                if (contentType && contentType.indexOf("application/json") !== -1) {
+                    // It's JSON, so it must be a clarification
+                    const data = await response.json();
+                    if (data.status === 'clarification_needed') {
+                        handleClarification(data);
+                    } else {
+                        throw new Error('Received unexpected JSON response.');
+                    }
+                } else {
+                    // It's not JSON, so it's our guidance stream
+                    tipsLoading.classList.add('hidden');
+                    await handleStreamingResponse(response.body); // Await the new streaming function
+                }
+            } catch (error) {
+                console.error("Failed to fetch guidance:", error);
+                displayGuidance(`Could not connect to the AI agent. Make sure the backend server is running and location is enabled. \n\n**Error:** ${error.message}`);
+            }
+        }
+
+        function handleClarification(data) {
+            tipsLoading.classList.add('hidden');
+            resultContainer.classList.add('hidden'); // Hide classification
+            clarificationContainer.classList.remove('hidden');
+            clarificationQuestion.textContent = data.question;
+            clarificationOptions.innerHTML = ''; 
+            data.options.forEach(optionText => {
+                const button = document.createElement('button');
+                button.textContent = optionText;
+                button.className = 'btn btn-secondary m-1';
+                button.onclick = () => sendClarification(optionText);
+                clarificationOptions.appendChild(button);
+            });
+        }
+        
+        //
+        // --- *** MODIFIED FUNCTION (Handles Stream) *** ---
+        //
+        async function sendClarification(answer) {
+            clarificationContainer.classList.add('hidden');
+            tipsContainer.classList.remove('hidden');
+            tipsLoading.classList.remove('hidden');
+            startChatBtn.classList.add('hidden');
+            
+            const payload = { original_category: lastClassification.category, clarification: answer, latitude: lastClassification.latitude, longitude: lastClassification.longitude };
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/get-final-guidance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Server error on final guidance');
+                }
+
+                // This endpoint now *always* streams
+                tipsLoading.classList.add('hidden');
+                await handleStreamingResponse(response.body);
+
+            } catch (error) {
+                console.error("Failed to send clarification:", error);
+                displayGuidance(`Error getting final guidance. \n\n**Error:** ${error.message}`);
+            }
+        }
+
+        //
+        // --- *** NEW HELPER FUNCTION (Markdown Parsing Stream) *** ---
+        //
+        async function handleStreamingResponse(responseBody) {
+            const reader = responseBody.getReader();
+            const decoder = new TextDecoder();
+            let fullResponse = ""; // Buffer the response
+            
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                const chunk = decoder.decode(value, { stream: true });
+                fullResponse += chunk;
+                
+                let htmlText = fullResponse
+                    // Bold: **text** -> <strong>text</strong>
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    // Links: [text](url) -> <a ...>text</a>
+                    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-fuchsia-600 hover:text-fuchsia-800 underline font-medium">$1</a>')
+                    // Newlines: \n -> <br>
+                    .replace(/\n/g, '<br>');
+                
+                tipsContent.innerHTML = htmlText;
+            }
+            
+            // Final parse to ensure formatting is complete
+            let htmlText = fullResponse
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-fuchsia-600 hover:text-fuchsia-800 underline font-medium">$1</a>')
+                .replace(/\n/g, '<br>');
+                
+            tipsContent.innerHTML = htmlText;
+            startChatBtn.classList.remove('hidden'); // Show chat button
+        }
+
+
+        function displayGuidance(guidanceText) {
+            tipsLoading.classList.add('hidden');
+            // This function is now just a fallback for errors
+            let htmlText = guidanceText
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-fuchsia-600 hover:text-fuchsia-800 underline font-medium">$1</a>')
+                .replace(/\n/g, '<br>');
+            tipsContent.innerHTML = htmlText;
+            startChatBtn.classList.add('hidden'); // Don't show chat button on error
+        }
+
+        function initializeChat() {
+            if (chatInitialized) return;
+            chatMessages.innerHTML = ''; // Clear old messages
+            let contextMessage = "";
+            if (lastClassification.category) {
+                 if (lastClassification.category.startsWith("Text Query:")) {
+                    contextMessage = `My query is about ${lastClassification.category.replace("Text Query: ", "")}. My location is at latitude ${lastClassification.latitude} and longitude ${lastClassification.longitude}.`;
+                } else {
+                    contextMessage = `My item is a ${lastClassification.category}. Its classification confidence is ${(lastClassification.confidence * 100).toFixed(1)}%. My location is at latitude ${lastClassification.latitude} and longitude ${lastClassification.longitude}.`;
+                }
+            } else {
+                contextMessage = "I have a question about waste disposal."; // Fallback
+            }
+           
+            chatHistory = [{ role: 'user', content: contextMessage }];
+            chatInitialized = true;
+            addSystemMessage("Chat initialized! Ask questions about your item.");
+        }
+
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            let htmlText = "";
+            
+            if (isUser) {
+                 htmlText = content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-white underline font-medium">$1</a>')
+                    .replace(/\n/g, '<br>');
+            } else {
+                 htmlText = content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-fuchsia-600 hover:text-fuchsia-800 underline font-medium">$1</a>')
+                    .replace(/\n/g, '<br>');
+            }
+            
+            messageDiv.innerHTML = htmlText;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addSystemMessage(content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message system';
+            messageDiv.textContent = content;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            chatSendBtn.disabled = true;
+            addMessage(message, true);
+            chatHistory.push({ role: 'user', content: message });
+            
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message assistant';
+            typingDiv.innerHTML = '<span class="animate-pulse">AI is typing...</span>';
+            typingDiv.id = 'typing-indicator';
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_history: chatHistory })
+                });
+                const data = await response.json();
+                document.getElementById('typing-indicator')?.remove();
+                if (data.status === 'success') {
+                    addMessage(data.response);
+                    chatHistory.push({ role: 'assistant', content: data.response });
+                } else {
+                    addMessage(data.response || 'Sorry, I encountered an error. Please try again.');
+                }
+            } catch (error) {
+                console.error('Chat error:', error);
+                document.getElementById('typing-indicator')?.remove();
+                addMessage('Sorry, I could not connect to the chat service.');
+            } finally {
+                chatSendBtn.disabled = false;
+                chatInput.focus();
+            }
+        }
+        
+        function resetUI(keepImage = false) {
+            resultContainer.classList.add('hidden');
+            tipsContainer.classList.add('hidden');
+            clarificationContainer.classList.add('hidden');
+            chatContainer.classList.add('hidden');
+            outputPlaceholder.classList.remove('hidden');
+
+            if (!keepImage) {
+                uploadContainer.classList.remove('hidden');
+                imagePreviewContainer.classList.add('hidden');
+                previewImage.src = '#';
+            }
+            
+            chatInitialized = false; 
+            chatHistory = [];
+            chatMessages.innerHTML = '';
+            textQueryInput.value = '';
+        }
+
+        function hidePlaceholder() {
+            outputPlaceholder.classList.add('hidden');
+        }
+
+        // --- Event Listeners ---
+
+        uploadContainer.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadContainer.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
+        });
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadContainer.addEventListener(eventName, () => { uploadContainer.style.borderColor = '#D946EF'; }, false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadContainer.addEventListener(eventName, () => { uploadContainer.style.borderColor = '#d1d5db'; }, false);
+        });
+        uploadContainer.addEventListener('drop', (e) => {
+            handleFile(e.dataTransfer.files[0]);
+        }, false);
+
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImage.src = e.target.result;
+                    resetUI(true); 
+                    hidePlaceholder(); 
+                    imagePreviewContainer.classList.remove('hidden');
+                    uploadContainer.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        classifyBtn.addEventListener('click', () => {
+            hidePlaceholder();
+            classify(previewImage);
+        });
+        
+        startChatBtn.addEventListener('click', () => {
+            initializeChat();
+            chatContainer.classList.remove('hidden');
+            tipsContainer.classList.add('hidden'); 
+            resultContainer.classList.add('hidden'); 
+            chatInput.focus();
+        });
+        
+        closeChatBtn.addEventListener('click', () => {
+            chatContainer.classList.add('hidden');
+            tipsContainer.classList.remove('hidden');
+            resultContainer.classList.remove('hidden');
+        });
+
+        chatSendBtn.addEventListener('click', sendChatMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChatMessage();
+            }
+        });
+
+        chatInput.addEventListener('input', () => {
+            chatInput.style.height = 'auto';
+            chatInput.style.height = (chatInput.scrollHeight) + 'px';
+        });
+        
+        //
+        // --- *** MODIFIED FUNCTION (Handles Stream) *** ---
+        //
+        textQueryBtn.addEventListener('click', async () => {
+            const query = textQueryInput.value;
+            if (!query) { alert("Please enter a question."); return; }
+            
+            resetUI(false); 
+            hidePlaceholder(); 
+            uploadContainer.classList.remove('hidden'); 
+            tipsContainer.classList.remove('hidden');
+            tipsContent.innerHTML = '';
+            tipsLoading.classList.remove('hidden');
+            
+            const getLocation = () => new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject));
+            
+            try {
+                const position = await getLocation();
+                const { latitude, longitude } = position.coords;
+                lastClassification = { category: `Text Query: "${query}"`, confidence: 1.0, latitude: latitude, longitude: longitude };
+
+                const response = await fetch('http://127.0.0.1:5000/get-guidance-from-text', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, latitude, longitude })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Server error on text query');
+                }
+                
+                tipsLoading.classList.add('hidden');
+                
+                // This endpoint *always* streams
+                await handleStreamingResponse(response.body);
+
+            } catch (error) {
+                console.error("Failed to fetch text guidance:", error);
+                tipsLoading.classList.add('hidden');
+                displayGuidance(`Could not get a response from the AI agent. \n\n**Error:** ${error.message}`);
+            }
+        });
+        
+        window.onload = loadModel;
+    </script>
+</body>
+</html>
